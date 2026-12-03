@@ -23,11 +23,11 @@ bash macSetup.sh
 
 ### What the script does
 
-Walks through setting up Xcode CLT, GitHub org access, git config, nvm + Node 24, Artifactory npm registry, the Frontier CLI (`@fs/fr-cli`), and optional tools like Homebrew and Watchman. Some steps require browser actions (GitHub, Artifactory) and will pause so you can complete them. macOS only.
+Walks through setting up Xcode CLT, GitHub org access, git config, nvm + Node 24, Artifactory npm registry, the Frontier CLI (`@fs/fr-cli`), Homebrew, the GitHub CLI (`gh`) with `gh auth login`, and optionally Watchman. Some steps require browser actions (GitHub, Artifactory) and will pause so you can complete them. macOS only.
 
 ### After the script finishes
 
-Run `source ~/.zshrc` (or open a new terminal) to apply all shell changes.
+Open a new terminal to apply all shell changes (this loads both `~/.zprofile` and `~/.zshrc`).
 
 ---
 
@@ -52,7 +52,7 @@ bash windowsSetup.sh
 
 ### What the script does
 
-Walks through verifying Git installation, GitHub org access, git config, Node 24 (via fnm), Artifactory npm registry, the Frontier CLI (`@fs/fr-cli`), and GitHub CLI (`gh`). Some steps require browser actions (GitHub, Artifactory) and will pause so you can complete them. Windows only.
+Walks through verifying Git installation, GitHub org access, git config, Node 24 (via fnm, including adding fnm's shell hook to `~/.bashrc`), Artifactory npm registry, the Frontier CLI (`@fs/fr-cli`), and the GitHub CLI (`gh`) with `gh auth login`. Some steps require browser actions (GitHub, Artifactory) and will pause so you can complete them. Windows only.
 
 ### After the script finishes
 

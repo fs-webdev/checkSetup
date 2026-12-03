@@ -282,9 +282,9 @@ phase_4_nvm_and_node() {
   if [[ -s "$HOME/.nvm/nvm.sh" ]]; then
     print_skip "nvm already installed"
   else
-    print_step "Installing nvm v0.40.4..."
+    print_step "Installing nvm v0.41.0..."
     set +e
-    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.4/install.sh | bash
+    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
     local curl_exit=$?
     set -e
     if ((curl_exit != 0)); then
@@ -410,7 +410,7 @@ phase_5_artifactory() {
   npm login
 
   # Verify it worked
-  if npm view @fs/check-setup version &>/dev/null; then
+  if npm view @fs/check-my-setup version &>/dev/null; then
     print_done "Artifactory authentication successful"
     PHASES_COMPLETED+=("Phase 5: Artifactory")
   else
@@ -472,13 +472,15 @@ phase_7_homebrew() {
   if [[ -x "/opt/homebrew/bin/brew" ]]; then
     eval "$(/opt/homebrew/bin/brew shellenv)"
     print_done "Homebrew (Apple Silicon) path configured for this session"
-    # Persist to .zshrc
-    local zshrc="$HOME/.zshrc"
-    if ! grep -q 'opt/homebrew/bin/brew shellenv' "$zshrc" 2>/dev/null; then
-      echo "" >>"$zshrc"
-      echo '# Homebrew (Apple Silicon)' >>"$zshrc"
-      echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >>"$zshrc"
-      print_done "Homebrew path added to ~/.zshrc"
+    # Persist to ~/.zprofile (where Homebrew's installer recommends it).
+    # Skip if an earlier run already added it to ~/.zshrc.
+    local zprofile="$HOME/.zprofile"
+    if ! grep -qs 'opt/homebrew/bin/brew shellenv' "$zprofile" &&
+      ! grep -qs 'opt/homebrew/bin/brew shellenv' "$HOME/.zshrc"; then
+      echo "" >>"$zprofile"
+      echo '# Homebrew (Apple Silicon)' >>"$zprofile"
+      echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >>"$zprofile"
+      print_done "Homebrew path added to ~/.zprofile"
     fi
   fi
 
@@ -576,7 +578,7 @@ phase_9_optional() {
     PHASES_SKIPPED+=("Phase 9: Watchman")
   else
     echo ""
-    print_info "Watchman provides fast file-watching for Metro bundler (React Native / Frontier)."
+    print_info "Watchman provides faster file watching for Jest and dev servers."
     if ask_yes_no "Install Watchman via Homebrew?"; then
       if ! command -v brew &>/dev/null; then
         print_warn "Homebrew not found — cannot install Watchman. Install Homebrew first."
@@ -647,10 +649,8 @@ print_summary() {
     echo ""
   fi
 
-  echo -e "  ${YELLOW}${BOLD}⚠  Reload your shell to apply all changes:${RESET}"
-  echo ""
-  echo -e "  ${CYAN}source ~/.zshrc${RESET}"
-  echo -e "    ${DIM}or restart your terminal${RESET}"
+  echo -e "  ${YELLOW}${BOLD}⚠  Restart your terminal to apply all changes${RESET}"
+  echo -e "    ${DIM}(this loads both ~/.zprofile and ~/.zshrc)${RESET}"
   echo ""
 
   echo -e "  ${BOLD}Next steps by role:${RESET}"
