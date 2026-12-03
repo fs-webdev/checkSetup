@@ -157,23 +157,10 @@ collect_inputs() {
 phase_1_git() {
   print_header "Phase 1: Git"
 
-  if command -v git &>/dev/null; then
-    print_skip "Git already installed ($(git --version))"
-    PHASES_SKIPPED+=("Phase 1: Git")
-  else
-    echo ""
-    print_info "Git is not installed. Download and install it from:"
-    echo -e "  ${CYAN}https://git-scm.com/download/win${RESET}"
-    echo ""
-    pause_for_external_action "Install Git for Windows, then press Enter"
-    if command -v git &>/dev/null; then
-      print_done "Git installed"
-      PHASES_COMPLETED+=("Phase 1: Git")
-    else
-      print_error "Git still not found. Please install it and re-run this script."
-      exit 1
-    fi
-  fi
+  # This script runs inside Git Bash, which ships with Git for Windows,
+  # so git is always present by the time we get here.
+  print_skip "Git already installed ($(git --version))"
+  PHASES_SKIPPED+=("Phase 1: Git")
 }
 
 # =============================================================================
@@ -248,36 +235,77 @@ phase_3_git_config() {
 # PHASE 4: NODE.JS (fnm on Windows — replaces nvm which doesn't support Windows)
 # =============================================================================
 
+MIN_NODE_MAJOR=24
+
+node_major_version() {
+  node --version 2>/dev/null | sed 's/^v//' | cut -d. -f1
+}
+
+# fnm only puts node on PATH after its shell hook runs, so add the hook to
+# ~/.bashrc (Git Bash loads it via ~/.bash_profile) and load it in this session.
+ensure_fnm_shell_hook() {
+  local bashrc="$HOME/.bashrc"
+  if grep -qs 'fnm env' "$bashrc"; then
+    print_skip "fnm shell hook already in ~/.bashrc"
+  else
+    cat >>"$bashrc" <<'BASHRC_BLOCK'
+
+# fnm: put node on PATH and auto-switch versions from .nvmrc / .node-version
+eval "$(fnm env --use-on-cd --shell bash)"
+BASHRC_BLOCK
+    print_done "fnm shell hook added to ~/.bashrc"
+  fi
+  eval "$(fnm env --use-on-cd --shell bash)"
+}
+
 phase_4_node() {
   print_header "Phase 4: Node.js"
 
-  # Already on Node 24 — just verify
+  if command -v fnm &>/dev/null; then
+    ensure_fnm_shell_hook
+  fi
+
   if command -v node &>/dev/null; then
     local node_major
-    node_major="$(node --version | sed 's/v//' | cut -d. -f1)"
-    if [[ "$node_major" == "24" ]]; then
+    node_major="$(node_major_version)"
+    if ((${node_major:-0} >= MIN_NODE_MAJOR)); then
       print_skip "Node $(node --version) already installed"
       PHASES_SKIPPED+=("Phase 4: Node.js")
       return 0
-    else
-      print_warn "Node $(node --version) is installed but Node 24 is recommended."
-      print_info "Consider upgrading via fnm: https://github.com/Schniz/fnm"
     fi
+    print_warn "Node $(node --version) is installed, but Node ${MIN_NODE_MAJOR} or newer is required."
   else
-    print_info "Node not found. Install Node 24 via fnm (recommended) or from https://nodejs.org"
+    print_info "Node not found."
+  fi
+
+  # Install fnm if it isn't already available
+  if ! command -v fnm &>/dev/null; then
     echo ""
-    print_info "To install fnm on Windows:"
+    print_info "Node is installed with fnm (Fast Node Manager). Install it by running this in a terminal:"
     echo -e "  ${CYAN}winget install Schniz.fnm${RESET}"
-    echo -e "  Then restart your terminal and run: ${CYAN}fnm install 24 && fnm default 24${RESET}"
     echo ""
-    pause_for_external_action "Install Node 24, then press Enter"
-    if command -v node &>/dev/null; then
-      print_done "Node $(node --version) is now available"
-      PHASES_COMPLETED+=("Phase 4: Node.js")
-    else
-      print_error "Node still not found. Please install it and re-run this script."
+    pause_for_external_action "Install fnm, then press Enter" || true
+    if ! command -v fnm &>/dev/null; then
+      # winget only updates PATH for terminals opened after the install
+      print_error "fnm isn't on PATH in this terminal yet. Open a new Git Bash window and re-run this script."
       exit 1
     fi
+    ensure_fnm_shell_hook
+  fi
+
+  print_step "Installing Node ${MIN_NODE_MAJOR} with fnm..."
+  fnm install "$MIN_NODE_MAJOR"
+  fnm default "$MIN_NODE_MAJOR"
+  fnm use "$MIN_NODE_MAJOR" &>/dev/null || true
+
+  local installed_major
+  installed_major="$(node_major_version)"
+  if ((${installed_major:-0} >= MIN_NODE_MAJOR)); then
+    print_done "Node $(node --version) installed and set as default"
+    PHASES_COMPLETED+=("Phase 4: Node.js")
+  else
+    print_error "Node ${MIN_NODE_MAJOR} still isn't available. Open a new Git Bash window and re-run this script."
+    exit 1
   fi
 }
 
@@ -317,7 +345,7 @@ phase_5_artifactory() {
 
   npm login
 
-  if npm view @fs/check-setup version &>/dev/null; then
+  if npm view @fs/check-my-setup version &>/dev/null; then
     print_done "Artifactory authentication successful"
     PHASES_COMPLETED+=("Phase 5: Artifactory")
   else

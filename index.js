@@ -72,7 +72,7 @@ function checkNvmVersion() {
   } catch (_) {}
   if (!process.execPath.includes('/.nvm/')) {
     return `\n${TIP}
-    We highly recommend using nvm to install and switch between versions of node. More info here https://github.com/creationix/nvm`
+    We highly recommend using nvm to install and switch between versions of node. More info here https://github.com/nvm-sh/nvm`
   }
   console.log('Using nvm, good work\n')
   return ''
