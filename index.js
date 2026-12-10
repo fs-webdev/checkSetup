@@ -34,7 +34,7 @@ async function performAllChecks() {
 function checkArtifactoryAccess() {
   const artifactoryErrorMessage = `${ISSUE}
       Unable to access npm modules through artifactory.
-      Follow the instructions here for more info https://www.familysearch.org/frontier/docs/getting-started/setup#setting-up-artifactory`
+      Follow the instructions here for more info https://icseng.atlassian.net/wiki/spaces/FRDOCS/pages/2360934518`
 
   console.log('Checking npm access through the Artifactory registry')
   try {
